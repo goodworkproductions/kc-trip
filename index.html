@@ -1,0 +1,1534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kansas City Trip Cost Analysis</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --navy: #1F3864;
+    --blue: #2E75B6;
+    --lt-blue: #BDD7EE;
+    --vlt-blue: #EFF5FB;
+    --gold: #C9A427;
+    --green: #375623;
+    --green-bg: #E2EFDA;
+    --red: #9C0006;
+    --red-bg: #FFC7CE;
+    --gray: #404040;
+    --lt-gray: #F5F5F5;
+    --white: #FFFFFF;
+    --border: #CCCCCC;
+    --main-bg: #EBF3FB;
+    --comfort-bg: #BDD7EE;
+    --first-bg: #FFF2CC;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Arial, sans-serif; background: #F0F4F8; color: var(--gray); font-size: 13px; }
+
+  /* ── HEADER ── */
+  .page-header {
+    background: linear-gradient(135deg, var(--navy) 0%, var(--blue) 100%);
+    color: white; padding: 28px 32px 20px; text-align: center;
+  }
+  .page-header h1 { font-size: 24px; font-weight: 700; letter-spacing: 1px; margin-bottom: 6px; }
+  .page-header p { font-size: 13px; opacity: 0.85; }
+  .trip-pills { display: flex; gap: 12px; justify-content: center; margin-top: 14px; flex-wrap: wrap; }
+  .pill { background: rgba(255,255,255,0.18); border: 1px solid rgba(255,255,255,0.3);
+          border-radius: 20px; padding: 4px 14px; font-size: 12px; }
+
+  /* ── NAV TABS ── */
+  .tabs { background: var(--navy); display: flex; gap: 0; padding: 0 32px; overflow-x: auto; }
+  .tab { padding: 12px 20px; color: rgba(255,255,255,0.65); cursor: pointer; font-size: 13px;
+          font-weight: 600; border-bottom: 3px solid transparent; white-space: nowrap; transition: all .2s; }
+  .tab:hover { color: white; }
+  .tab.active { color: white; border-bottom-color: var(--gold); }
+
+  /* ── LAYOUT ── */
+  .content { max-width: 1400px; margin: 0 auto; padding: 24px 20px; }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+  .section-title { font-size: 16px; font-weight: 700; color: var(--navy);
+                   border-left: 4px solid var(--gold); padding-left: 12px; margin-bottom: 16px; }
+  .section-subtitle { font-size: 12px; color: #666; margin-bottom: 20px; margin-top: -10px; padding-left: 16px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 24px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; margin-bottom: 24px; }
+  @media(max-width:900px) { .grid-2,.grid-3 { grid-template-columns: 1fr; } }
+  .card { background: white; border-radius: 10px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+  .chart-card { background: white; border-radius: 10px; padding: 20px 20px 16px;
+                box-shadow: 0 2px 8px rgba(0,0,0,0.08); margin-bottom: 24px; }
+  .chart-title { font-size: 14px; font-weight: 700; color: var(--navy); margin-bottom: 16px; }
+
+  /* ── TABLES ── */
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th { background: var(--navy); color: white; padding: 9px 10px; text-align: center;
+       font-weight: 600; font-size: 11px; white-space: nowrap; position: sticky; top: 0; }
+  td { padding: 8px 10px; text-align: center; border-bottom: 1px solid #EEE; }
+  td.left { text-align: left; }
+  tr:hover td { background: var(--vlt-blue); }
+  tr:nth-child(even) td { background: #FAFAFA; }
+  tr:nth-child(even):hover td { background: var(--vlt-blue); }
+  .table-wrap { overflow-x: auto; border-radius: 8px; border: 1px solid var(--border); }
+
+  /* ── BADGES ── */
+  .badge { display: inline-block; border-radius: 12px; padding: 2px 10px; font-size: 11px; font-weight: 600; }
+  .badge-green { background: var(--green-bg); color: var(--green); }
+  .badge-red   { background: var(--red-bg); color: var(--red); }
+  .badge-blue  { background: var(--lt-blue); color: var(--navy); }
+  .badge-gold  { background: #FFF2CC; color: #7F6000; }
+  .badge-gray  { background: #F2F2F2; color: #666; }
+
+  .cabin-main    { background: var(--main-bg); color: var(--navy); }
+  .cabin-comfort { background: var(--comfort-bg); color: var(--navy); }
+  .cabin-first   { background: var(--first-bg); color: #7F6000; }
+
+  /* ── STAT CARDS ── */
+  .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px; margin-bottom: 24px; }
+  .stat-card { background: white; border-radius: 10px; padding: 16px 18px;
+               box-shadow: 0 2px 6px rgba(0,0,0,0.07); border-top: 4px solid var(--blue);
+               cursor: pointer; transition: transform 0.15s, box-shadow 0.15s; }
+  .stat-card:hover { transform: translateY(-3px); box-shadow: 0 6px 18px rgba(0,0,0,0.13); }
+  .stat-card:hover .stat-label::after { content: " ↗"; opacity: 0.5; }
+  .stat-card.gold { border-top-color: var(--gold); }
+  .stat-card.green { border-top-color: #70AD47; }
+  .stat-card.red { border-top-color: #C00000; }
+  .stat-label { font-size: 11px; color: #888; font-weight: 600; text-transform: uppercase; letter-spacing: .5px; }
+  .stat-value { font-size: 22px; font-weight: 700; color: var(--navy); margin-top: 4px; }
+  .stat-sub { font-size: 11px; color: #888; margin-top: 2px; }
+
+  /* ── WINNER CALLOUT ── */
+  .winner-card { background: white; border-radius: 10px; padding: 18px 22px;
+                 box-shadow: 0 2px 10px rgba(0,0,0,0.09); margin-bottom: 24px;
+                 border-left: 6px solid var(--gold); display: flex; gap: 20px; align-items: flex-start; }
+  .winner-icon { font-size: 28px; flex-shrink: 0; margin-top: 2px; }
+  .winner-body { flex: 1; }
+  .winner-eyebrow { font-size: 10px; font-weight: 700; text-transform: uppercase;
+                    letter-spacing: 1px; color: var(--gold); margin-bottom: 4px; }
+  .winner-title { font-size: 17px; font-weight: 700; color: var(--navy); margin-bottom: 8px; }
+  .winner-stats { display: flex; gap: 24px; flex-wrap: wrap; margin-bottom: 10px; }
+  .winner-stat { background: var(--vlt-blue); border-radius: 6px; padding: 6px 12px; }
+  .winner-stat-label { font-size: 10px; color: #888; text-transform: uppercase; letter-spacing: .5px; }
+  .winner-stat-value { font-size: 14px; font-weight: 700; color: var(--navy); }
+  .winner-why { font-size: 12px; color: #555; line-height: 1.6; border-top: 1px solid #EEE; padding-top: 8px; margin-top: 4px; }
+  .winner-runners { font-size: 12px; color: #555; margin-top: 6px; }
+  .runner-label { font-weight: 700; color: var(--blue); }
+
+  /* ── PACKAGE MATRIX ── */
+  .filter-bar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; align-items: center; }
+  .filter-bar label { font-size: 12px; font-weight: 600; color: var(--navy); }
+  select, .filter-btn { border: 1px solid var(--border); border-radius: 6px; padding: 6px 12px;
+                         font-size: 12px; cursor: pointer; background: white; color: var(--gray); }
+  select:focus, .filter-btn:focus { outline: 2px solid var(--blue); }
+  .filter-btn { background: var(--navy); color: white; border-color: var(--navy); font-weight: 600; }
+  .filter-btn:hover { background: var(--blue); }
+  .reset-btn { background: white; color: var(--gray); border-color: var(--border); }
+  .reset-btn:hover { background: var(--lt-gray); }
+
+  .total-cell { font-weight: 700; color: var(--navy); }
+  .rank-1 { color: #C9A427; font-weight: 700; }
+  .rank-hi { color: var(--green); font-weight: 700; }
+
+  /* ── VALUE ANALYSIS ── */
+  .score-bar { display: flex; align-items: center; gap: 8px; }
+  .score-bar-fill { height: 10px; border-radius: 5px; background: linear-gradient(90deg, #63BE7B, #C9A427); }
+  .score-num { font-weight: 700; font-size: 13px; color: var(--navy); min-width: 36px; }
+  .highlight-row td { background: #FFFDE7 !important; font-weight: 600; }
+
+  /* ── RESPONSIVE CHART ── */
+  .chart-container { position: relative; height: 340px; }
+  .chart-container.tall { height: 440px; }
+  .chart-container.xtall { height: 520px; }
+
+  /* ── NOTE BOX ── */
+  .note { background: #FFF8E1; border-left: 4px solid var(--gold); padding: 10px 14px;
+          border-radius: 0 6px 6px 0; font-size: 12px; color: #555; margin-bottom: 16px; }
+  .note strong { color: var(--navy); }
+  .info-box { background: var(--vlt-blue); border: 1px solid var(--lt-blue); border-radius: 8px;
+              padding: 12px 16px; font-size: 12px; color: #444; margin-bottom: 16px; }
+</style>
+</head>
+<body>
+
+<div class="page-header">
+  <h1>🏙️ KANSAS CITY TRIP — COST ANALYSIS</h1>
+  <p>2 Adults · LAX → MCI · All Delta flights use Companion Certificate</p>
+  <div class="trip-pills">
+    <span class="pill">📅 Event: May 29–30, 2026</span>
+    <span class="pill">🏨 4N: May 28–Jun 1 &nbsp;|&nbsp; 3N: May 29–Jun 1</span>
+    <span class="pill">📍 Venue: 106 W 11th St, KC, MO</span>
+    <span class="pill">✈️ Nonstop Both Ways</span>
+  </div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="showTab('overview')">🗺️ Overview</div>
+  <div class="tab" onclick="showTab('hotels')">🏨 Hotels</div>
+  <div class="tab" onclick="showTab('flights')">✈️ Flights</div>
+  <div class="tab" onclick="showTab('transport')">🚗 Transport</div>
+  <div class="tab" onclick="showTab('packages')">📊 Package Matrix</div>
+  <div class="tab" onclick="showTab('value')">💎 Value Analysis</div>
+  <div class="tab" onclick="showTab('final')">📋 Final Recommendation</div>
+</div>
+
+<!-- ══════════ OVERVIEW ══════════ -->
+<div id="tab-overview" class="tab-panel active">
+<div class="content">
+
+  <div class="stat-grid">
+    <div class="stat-card" onclick="showTab('packages',event)"><div class="stat-label">Cheapest Package (4N)*</div><div class="stat-value">$1,228</div><div class="stat-sub">4N Airbnb + Main + Uber · *excl. $26–36 post-event Ubers · Cheapest 3N: $1,287</div></div>
+    <div class="stat-card gold" onclick="showTab('value',event)"><div class="stat-label">Best Value Package (4N)</div><div class="stat-value">$1,421</div><div class="stat-sub">4N Indigo + Main + Walk to Venue / Uber to Airport ($710/person)</div></div>
+    <div class="stat-card green" onclick="showTab('hotels',event)"><div class="stat-label">Hotels Compared</div><div class="stat-value">7</div><div class="stat-sub">6 downtown + 1 wild card</div></div>
+    <div class="stat-card" onclick="showTab('flights',event)"><div class="stat-label">Flight Options</div><div class="stat-value">11</div><div class="stat-sub">Delta cert (4N + 3N) + 5 economy alts</div></div>
+    <div class="stat-card red" onclick="showTab('packages',event)"><div class="stat-label">Most Expensive</div><div class="stat-value">$2,775</div><div class="stat-sub">4N Loews + First Class · 3N max: $2,423</div></div>
+    <div class="stat-card gold" onclick="showTab('flights',event)"><div class="stat-label">Cert Savings vs Economy</div><div class="stat-value">~$490</div><div class="stat-sub">Delta First (cert) vs SW Basic — no cert</div></div>
+  </div>
+
+  <div class="grid-2">
+    <div class="chart-card">
+      <div class="chart-title">Hotel Cost by Stay Length — 4-Night vs 3-Night (incl. taxes & fees)</div>
+      <div class="chart-container">
+        <canvas id="chartHotelOverview"></canvas>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Flight Total Cost — 2 Pax · Delta Cert (4N + 3N) vs Economy Alternatives</div>
+      <div class="chart-container">
+        <canvas id="chartFlightOverview"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="note">
+    <strong>Key Insight:</strong> Hotel Indigo is literally on the same block as the venue (101 W 11th St vs 106 W 11th St) and scores 9.2/10 at $782 for 4 nights — making it the standout value pick. The Delta Companion Certificate makes First Class ($1,323 for 2) only $565 more than Southwest Basic ($758) — a significant upgrade for modest additional cost.
+  </div>
+
+  <div class="chart-card">
+    <div class="chart-title">3-Night vs 4-Night · Total Package Cost per Hotel · All Cabin Classes · Walk + Airport Uber</div>
+    <p style="font-size:12px;color:#666;margin:-4px 0 14px 0">Bars show all-in cost (hotel + flight + $85 Uber) per stay length and cabin. 4N departs May 28 · 3N departs May 29. <strong>Main:</strong> 4N flight saves $206 — beats 3N for all mid-range hotels, but 3N wins for HKC and Loews (where the extra night costs more than $206). <strong>Comfort:</strong> 3N is cheaper at every hotel — hotel night savings ($116–$378) exceed the 3N flight premium ($116). <strong>First:</strong> 3N is cheaper everywhere — the 3N flight is actually $10 cheaper AND you skip the extra hotel night. *3N flight prices are estimates.</p>
+    <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+      <button id="btnMainOnly" onclick="switchStayChart('Main')" style="padding:5px 14px;border:2px solid var(--blue);background:var(--blue);color:#fff;border-radius:20px;cursor:pointer;font-size:12px;font-weight:700">Main Classic</button>
+      <button id="btnComfortOnly" onclick="switchStayChart('Comfort')" style="padding:5px 14px;border:2px solid #CCC;background:#FFF;color:#555;border-radius:20px;cursor:pointer;font-size:12px;font-weight:700">Comfort Classic</button>
+      <button id="btnFirstOnly" onclick="switchStayChart('First')" style="padding:5px 14px;border:2px solid #CCC;background:#FFF;color:#555;border-radius:20px;cursor:pointer;font-size:12px;font-weight:700">First Classic</button>
+    </div>
+    <div class="chart-container">
+      <canvas id="chartStayComparison"></canvas>
+    </div>
+  </div>
+
+  <div class="chart-card">
+    <div class="chart-title">Package Range — All Combinations (Walk + Airport Uber, Delta Cert, No Rental Car)</div>
+    <div class="chart-container tall">
+      <canvas id="chartOverviewRange"></canvas>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ══════════ HOTELS ══════════ -->
+<div id="tab-hotels" class="tab-panel">
+<div class="content">
+  <div class="section-title">Hotel Comparison</div>
+  <div class="section-subtitle">All prices include taxes & fees · 4-Night: May 28–Jun 1 · 3-Night: May 29–Jun 1 · 2 Adults</div>
+
+  <div class="winner-card">
+    <div class="winner-icon">🏆</div>
+    <div class="winner-body">
+      <div class="winner-eyebrow">Standout Pick — Best Value Hotel</div>
+      <div class="winner-title">Hotel Indigo (IHG) — 101 W 11th St · Same Block as the Venue</div>
+      <div class="winner-stats">
+        <div class="winner-stat"><div class="winner-stat-label">4-Night Total</div><div class="winner-stat-value">$782</div></div>
+        <div class="winner-stat"><div class="winner-stat-label">Guest Rating</div><div class="winner-stat-value">9.2 / 10</div></div>
+        <div class="winner-stat"><div class="winner-stat-label">Walk to Venue</div><div class="winner-stat-value">~1 min</div></div>
+        <div class="winner-stat"><div class="winner-stat-label">Parking (4N)</div><div class="winner-stat-value">$80 offsite</div></div>
+        <div class="winner-stat"><div class="winner-stat-label">Per Night</div><div class="winner-stat-value">$195.50</div></div>
+      </div>
+      <div class="winner-why">The only hotel literally on the same block as the event (101 vs 106 W 11th St). Highest value score of all 6 downtown hotels — 9.2 rating at a mid-tier price point. Walk 30 seconds to the event; no Uber, no surge pricing, no timing coordination on either night. All 6 downtown hotels sit inside or immediately adjacent to the <strong>Power & Light District, Crossroads Arts District, and Crown Center</strong> — KC's entertainment core with dozens of restaurants, bars, and venues within a 10-min walk. This is a meaningful experiential advantage over the Airbnb in Columbus Park, which is a residential neighborhood 2 miles east of downtown with limited walkable amenities and requires Uber coordination after events ($13–18 per trip, not included in its base price).</div>
+      <div class="winner-runners">
+        <span class="runner-label">Budget alternative:</span> Crowne Plaza (IHG) at $652/4N · 8.6 rating · 7 min walk — saves $130 vs Indigo &nbsp;|&nbsp;
+        <span class="runner-label">Luxury pick:</span> Loews KC at $1,367/4N · 9.8 rating · 10 min walk (boundary case) &nbsp;|&nbsp;
+        <span class="runner-label">Airbnb caveat:</span> Cheapest sticker price but adds $26–36 in post-event Ubers + no downtown walkability — net advantage vs Crowne Plaza essentially disappears
+      </div>
+    </div>
+  </div>
+
+  <div class="chart-card">
+    <div class="chart-title">Hotel Cost: 4-Night vs 3-Night Total (incl. taxes)</div>
+    <div class="chart-container">
+      <canvas id="chartHotels4v3"></canvas>
+    </div>
+  </div>
+
+  <div class="table-wrap" style="margin-bottom:24px">
+    <table id="hotelTable">
+      <thead>
+        <tr>
+          <th>Hotel</th><th>Type</th><th>Rating</th><th>Walk to Venue</th><th>Walkable?</th>
+          <th>Nightly Rate</th><th>4-Night Total</th><th>3-Night Est.</th>
+          <th>Parking/Day</th><th>4N Parking</th><th>3N Parking</th><th>Notes</th>
+        </tr>
+      </thead>
+      <tbody id="hotelTableBody"></tbody>
+    </table>
+  </div>
+
+  <div class="grid-2">
+    <div class="chart-card">
+      <div class="chart-title">Hotel Rating vs 4-Night Total Cost</div>
+      <div class="chart-container">
+        <canvas id="chartHotelScatter"></canvas>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Parking Cost — 4 Nights (Cheapest Option per Hotel)</div>
+      <div class="chart-container">
+        <canvas id="chartParking"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ══════════ FLIGHTS ══════════ -->
+<div id="tab-flights" class="tab-panel">
+<div class="content">
+  <div class="section-title">Flight Comparison</div>
+  <div class="section-subtitle">LAX → MCI · All nonstop · 2 passengers · Delta options use Companion Certificate (Delta SkyMiles Amex)</div>
+
+  <div class="winner-card">
+    <div class="winner-icon">🏆</div>
+    <div class="winner-body">
+      <div class="winner-eyebrow">Standout Pick — Best Flight Value</div>
+      <div class="winner-title">Delta 4N Main Classic + Companion Certificate · $553.60 for 2 passengers</div>
+      <div class="winner-stats">
+        <div class="winner-stat"><div class="winner-stat-label">Total (2 Pax)</div><div class="winner-stat-value">$553.60</div></div>
+        <div class="winner-stat"><div class="winner-stat-label">Per Person</div><div class="winner-stat-value">$276.80</div></div>
+        <div class="winner-stat"><div class="winner-stat-label">vs. SW Basic (no cert)</div><div class="winner-stat-value" style="color:var(--green)">−$204 cheaper</div></div>
+        <div class="winner-stat"><div class="winner-stat-label">vs. Delta Main (no cert)</div><div class="winner-stat-value" style="color:var(--green)">−$312 cheaper</div></div>
+        <div class="winner-stat"><div class="winner-stat-label">Cert Worth It?</div><div class="winner-stat-value" style="color:var(--green)">Yes — clearly</div></div>
+      </div>
+      <div class="winner-why"><strong>Cert vs. no cert:</strong> The Companion Certificate saves $204–$312 depending on the comparison — it beats every non-cert option including Southwest Basic. Use the cert. &nbsp;|&nbsp; <strong>Cabin upgrade cost:</strong> Comfort adds $210 for 2 pax (wider seat, more legroom, dedicated bins). First adds $769 for 2 pax — a significant premium, but per-night cost becomes very competitive when paired with 4 nights at a mid-tier hotel. &nbsp;|&nbsp; <strong>3N vs. 4N on flights:</strong> 3N departure (May 29) costs $206 more than 4N (May 28) on Main — nearly wiping out the hotel night savings.</div>
+      <div class="winner-runners">
+        <span class="runner-label">Step up:</span> Comfort Classic 4N — $763.61 (+$210 vs Main) &nbsp;|&nbsp;
+        <span class="runner-label">Premium:</span> First Classic 4N — $1,322.61 (+$769 vs Main) &nbsp;|&nbsp;
+        <span class="runner-label">Cheapest non-cert:</span> SW Basic — $758 (+$204 vs Delta Main cert)
+      </div>
+    </div>
+  </div>
+
+  <div class="note">
+    <strong>Companion Certificate:</strong> One passenger's base fare is free; companion still pays taxes & fees. Certificate is single-use, non-reusable if cancelled. Companion earns no miles.
+  </div>
+
+  <div class="chart-card">
+    <div class="chart-title">Total Flight Cost — 2 Passengers (All Options)</div>
+    <div class="chart-container">
+      <canvas id="chartFlightsAll"></canvas>
+    </div>
+  </div>
+
+  <div class="section-title">Delta + Companion Certificate</div>
+  <div class="table-wrap" style="margin-bottom:24px">
+    <table>
+      <thead><tr><th>Option</th><th>Cabin</th><th>Nights</th><th>Departs</th><th>Outbound</th><th>Return</th><th>Total (2 Pax)</th><th>Per Person</th><th>Cert?</th></tr></thead>
+      <tbody id="deltaFlightBody"></tbody>
+    </table>
+  </div>
+
+  <div class="section-title">Economy Alternatives (No Certificate, 4-Night Only)</div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Airline</th><th>Cabin</th><th>Departs</th><th>Outbound</th><th>Return</th><th>Total (2 Pax)</th><th>Per Person</th><th>vs Delta Main (cert)</th></tr></thead>
+      <tbody id="altFlightBody"></tbody>
+    </table>
+  </div>
+</div>
+</div>
+
+<!-- ══════════ TRANSPORT ══════════ -->
+<div id="tab-transport" class="tab-panel">
+<div class="content">
+  <div class="section-title">Ground Transport Comparison</div>
+  <div class="section-subtitle">Walkability rule: venues ≤10 min walk = no transit needed · Airport Uber avg $85 round trip ($35–$50 each way)</div>
+
+  <div class="winner-card">
+    <div class="winner-icon">🏆</div>
+    <div class="winner-body">
+      <div class="winner-eyebrow">Standout Pick — Best Transport Strategy</div>
+      <div class="winner-title">Walk to Venue + Airport Uber · $85 total round trip · No rental car needed</div>
+      <div class="winner-stats">
+        <div class="winner-stat"><div class="winner-stat-label">4N Transport Total</div><div class="winner-stat-value">$85</div></div>
+        <div class="winner-stat"><div class="winner-stat-label">vs. Cheapest Car (Dodge)</div><div class="winner-stat-value" style="color:var(--green)">Saves $344–$432</div></div>
+        <div class="winner-stat"><div class="winner-stat-label">vs. Luxury Car (Audi Q5)</div><div class="winner-stat-value" style="color:var(--green)">Saves $474–$562</div></div>
+        <div class="winner-stat"><div class="winner-stat-label">Venue Uber Needed?</div><div class="winner-stat-value" style="color:var(--green)">No — all ≤10 min walk</div></div>
+      </div>
+      <div class="winner-why">All 6 downtown hotels are ≤10 min walk from the event. A rental car adds $349–$479 in vehicle cost <em>plus</em> $80–$168 in hotel parking for 4 nights — with zero benefit for getting to the venue. The car only makes sense if you plan to explore areas beyond walking distance, which isn't a factor for this event-focused trip. Airport Uber is time-variable ($35–$50 each way) but averages $85 RT.</div>
+      <div class="winner-runners">
+        <span class="runner-label">Airbnb caveat:</span> Streetcar free during day, but <strong>Uber required after events at night</strong> ($13–18/trip × 2 nights = $26–36 extra, not in base price). Not in downtown core. Proximity score revised to 0/10. &nbsp;|&nbsp;
+        <span class="runner-label">If you want a car anyway:</span> Dodge Charger (Budget, 9.0 rated) at $349/4D is the cheapest qualified option
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="chart-title">✅ Option A — No Rental Car</div>
+      <table>
+        <thead><tr><th>Scenario</th><th>Venue</th><th>Airport</th><th>Total</th></tr></thead>
+        <tbody>
+          <tr><td class="left">Downtown Hotels</td><td><span class="badge badge-green">Walk (≤10 min)</span></td><td>$85 Uber RT</td><td class="total-cell">$85</td></tr>
+          <tr><td class="left">Airbnb Wild Card</td><td><span class="badge badge-blue">Streetcar (free)</span></td><td>$85 Uber RT</td><td class="total-cell">$85</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card">
+      <div class="chart-title">🚗 Option B — Rental Car (9.0+ Rating Only)</div>
+      <table>
+        <thead><tr><th>Vehicle</th><th>Class</th><th>4-Day Total</th><th>3-Day Est.</th></tr></thead>
+        <tbody id="rentalCarBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="note">
+    <strong>Rental car true cost = Car rental + Hotel parking.</strong> All cars pickup/dropoff at MCI airport. Hotel Indigo has cheapest parking ($20/day offsite). Airbnb has free street parking.
+  </div>
+
+  <div class="chart-card">
+    <div class="chart-title">Total Ground Transport Cost — Rental Car (4 Days) + Hotel Parking vs Walk + Airport Uber</div>
+    <div class="chart-container">
+      <canvas id="chartTransport"></canvas>
+    </div>
+  </div>
+
+  <div class="section-title">Hotel Parking Rates</div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Hotel</th><th>Parking Type</th><th>Per Day</th><th>4-Night Total</th><th>3-Night Total</th><th>Notes</th></tr></thead>
+      <tbody id="parkingBody"></tbody>
+    </table>
+  </div>
+
+  <div class="info-box" style="margin-top:20px">
+    <strong>KC Streetcar (Airbnb route):</strong> Free · From Metro Center (12th & Main, 4 min walk from venue) → River Market · 4 min, 3 stops, every 10 min · Then 13-min walk to Airbnb at 521 Harrison St · Total: ~21 min door to door
+  </div>
+</div>
+</div>
+
+<!-- ══════════ PACKAGE MATRIX ══════════ -->
+<div id="tab-packages" class="tab-panel">
+<div class="content">
+  <div class="section-title">Full Package Cost Matrix</div>
+  <div class="section-subtitle">All Delta flights use Companion Certificate · Walk + Airport Uber transport = $85 · Rental Car = Dodge Charger (cheapest 9.0+)</div>
+
+  <div class="winner-card">
+    <div class="winner-icon">🏆</div>
+    <div class="winner-body">
+      <div class="winner-eyebrow">Standout Pick — Best Overall Package</div>
+      <div class="winner-title">Hotel Indigo (IHG) · 4 Nights · Delta Main Classic (cert) · Walk + Airport Uber</div>
+      <div class="winner-stats">
+        <div class="winner-stat"><div class="winner-stat-label">Package Total</div><div class="winner-stat-value">$1,420.60</div></div>
+        <div class="winner-stat"><div class="winner-stat-label">Per Person</div><div class="winner-stat-value">$710.30</div></div>
+        <div class="winner-stat"><div class="winner-stat-label">Per Person / Night</div><div class="winner-stat-value">$177.58</div></div>
+        <div class="winner-stat"><div class="winner-stat-label">Hotel Rating</div><div class="winner-stat-value">9.2 / 10</div></div>
+        <div class="winner-stat"><div class="winner-stat-label">Walk to Venue</div><div class="winner-stat-value">1 min</div></div>
+      </div>
+      <div class="winner-why">Best intersection of price, rating, and proximity across all 168 packages. Same block as the event. Certified flight cuts the flight cost to the lowest of any full-service option. No car = no parking overhead. Use filters below to compare alternatives — sort by Total to find the cheapest, or Per Night/Person to find the most efficient.</div>
+      <div class="winner-runners">
+        <span class="runner-label">Budget pick:</span> Crowne Plaza 4N + Main + Walk = $1,290.60 ($645/person · $161/night) &nbsp;|&nbsp;
+        <span class="runner-label">Cheapest sticker price:</span> Airbnb 4N + Main + Uber = $1,227.60 ($614/person) — but add $26–36 post-event Ubers; not in downtown core; proximity score revised to 0/10 &nbsp;|&nbsp;
+        <span class="runner-label">Step up:</span> Indigo 4N + Comfort + Walk = $1,630.61 ($815/person)
+      </div>
+    </div>
+  </div>
+
+  <div class="filter-bar">
+    <label>Stay:</label>
+    <select id="filterStay" onchange="filterPackages()">
+      <option value="all">All</option>
+      <option value="4N">4-Night</option>
+      <option value="3N">3-Night</option>
+    </select>
+    <label>Cabin:</label>
+    <select id="filterCabin" onchange="filterPackages()">
+      <option value="all">All</option>
+      <option value="Main Classic">Main</option>
+      <option value="Comfort Classic">Comfort</option>
+      <option value="First Classic">First</option>
+    </select>
+    <label>Transport:</label>
+    <select id="filterTransport" onchange="filterPackages()">
+      <option value="all">All</option>
+      <option value="Walk">Walk + Uber</option>
+      <option value="Car">Rental Car</option>
+    </select>
+    <label>Sort by:</label>
+    <select id="sortBy" onchange="filterPackages()">
+      <option value="total">Total Cost ↑</option>
+      <option value="hotel">Hotel Cost ↑</option>
+      <option value="perperson">Per Person ↑</option>
+      <option value="pernight">Per Night/Person ↑</option>
+    </select>
+    <button class="filter-btn reset-btn" onclick="resetFilters()">Reset</button>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Stay</th><th>Hotel</th><th>Rating</th><th>Walk</th><th>Cabin</th><th>Transport</th>
+          <th>Hotel Cost</th><th>Flight Cost</th><th>Transport+Parking</th>
+          <th>TOTAL</th><th>Per Person</th><th>Per Night/Person</th>
+        </tr>
+      </thead>
+      <tbody id="packageBody"></tbody>
+    </table>
+  </div>
+  <div style="font-size:11px;color:#888;margin-top:8px;" id="packageCount"></div>
+</div>
+</div>
+
+<!-- ══════════ VALUE ANALYSIS ══════════ -->
+<div id="tab-value" class="tab-panel">
+<div class="content">
+  <div class="section-title">Return Value & Scoring Analysis</div>
+
+  <div class="winner-card">
+    <div class="winner-icon">🏆</div>
+    <div class="winner-body">
+      <div class="winner-eyebrow">Highest Value Score — Best Quality Per Dollar</div>
+      <div class="winner-title">Hotel Indigo 4N + Main Classic · Overall Score: 9.58 · Rank #1 among downtown hotels</div>
+      <div class="winner-stats">
+        <div class="winner-stat"><div class="winner-stat-label">Overall Score</div><div class="winner-stat-value">9.58 / 20</div></div>
+        <div class="winner-stat"><div class="winner-stat-label">Hotel Value Score</div><div class="winner-stat-value">12.95</div></div>
+        <div class="winner-stat"><div class="winner-stat-label">Proximity Score</div><div class="winner-stat-value">9 / 10</div></div>
+        <div class="winner-stat"><div class="winner-stat-label">Cost / Person</div><div class="winner-stat-value">$710.30</div></div>
+      </div>
+      <div class="winner-why"><strong>How scoring works:</strong> Hotel Value Score = (Rating × 10) ÷ (Total Package Cost Per Person ÷ 100) — measures quality per $100 of total spend. Higher = more rating per dollar. Proximity = 10 − walk minutes. Cabin score: Main=1, Comfort=2, First=3 (weighted ×2). Overall = Value×0.5 + Proximity×0.3 + Cabin×0.2. &nbsp;|&nbsp; <strong>Airbnb proximity corrected to 0/10:</strong> Columbus Park is ~2 miles from the venue. Daytime Streetcar works but post-event nights require Uber ($13–18/trip × 2 event nights), the neighborhood has limited walkable amenities compared to downtown's Power & Light and Crossroads districts, and there is no city-core experience. With these factors applied, Airbnb's proximity score drops to 0 and Hotel Indigo is the clear overall winner.</div>
+      <div class="winner-runners">
+        <span class="runner-label">Clear #1:</span> Indigo 4N + Main (overall score 9.58 · 9/10 proximity · 9.2 rating · same block as venue) &nbsp;|&nbsp;
+        <span class="runner-label">Airbnb revised:</span> 0/10 proximity after correcting for post-event Ubers + no downtown walkability — drops from apparent #1 &nbsp;|&nbsp;
+        <span class="runner-label">Lowest value score:</span> Loews First Class (score 4.73 — high cost, 0/10 proximity)
+      </div>
+    </div>
+  </div>
+
+  <div class="info-box">
+    <strong>Scoring methodology:</strong>
+    Hotel Value Score = (Hotel Rating × 10) ÷ (Cost Per Person ÷ 100) — higher is better &nbsp;|&nbsp;
+    Proximity Score = MAX(0, 10 – walk minutes) out of 10 &nbsp;|&nbsp;
+    Cabin Score: Main = 1, Comfort = 2, First = 3 &nbsp;|&nbsp;
+    <strong>Overall Score</strong> = (Hotel Value × 0.5) + (Proximity × 0.3) + (Cabin × 2 × 0.2)
+  </div>
+
+  <div class="chart-card">
+    <div class="chart-title">Overall Value Score by Package — Walk + Airport Uber, No Car (Higher = Better Value)</div>
+    <div class="chart-container xtall">
+      <canvas id="chartValue"></canvas>
+    </div>
+  </div>
+
+  <div class="section-title">Cabin Class Cost Spectrum — Walk + Airport Uber</div>
+  <div class="info-box" style="margin-bottom:12px">
+    Total package cost (hotel + flight + $85 airport Uber) across all 7 hotels and both stay lengths, broken out by cabin class. Each card and band shows the full min → max spread — hover the chart bars for exact figures.
+  </div>
+  <div id="cabinSpectrumCards" style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:20px"></div>
+  <div class="chart-card" style="margin-bottom:24px">
+    <div class="chart-title">Total Cost Range by Cabin Class · 4-Night vs 3-Night bands (Walk + Airport Uber)</div>
+    <div class="chart-container" style="height:200px">
+      <canvas id="chartCabinRange"></canvas>
+    </div>
+  </div>
+
+  <div class="section-title">Top Picks by Category</div>
+  <div class="grid-3" id="topPicksGrid"></div>
+
+  <div class="section-title">Full Value Scoring — Walk + Uber Packages Only</div>
+  <div class="filter-bar">
+    <label>Filter Stay:</label>
+    <select id="filterValueStay" onchange="filterValue()">
+      <option value="all">All</option>
+      <option value="4N">4-Night</option>
+      <option value="3N">3-Night</option>
+    </select>
+    <label>Filter Cabin:</label>
+    <select id="filterValueCabin" onchange="filterValue()">
+      <option value="all">All Cabins</option>
+      <option value="Main Classic">Main</option>
+      <option value="Comfort Classic">Comfort</option>
+      <option value="First Classic">First</option>
+    </select>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Rank</th><th>Stay</th><th>Hotel</th><th>Rating</th><th>Cabin</th>
+          <th>Total (2 Pax)</th><th>Per Person</th><th>Per Night/Person</th>
+          <th>Hotel Value</th><th>Proximity</th><th>Cabin Score</th><th>Overall Score</th>
+        </tr>
+      </thead>
+      <tbody id="valueBody"></tbody>
+    </table>
+  </div>
+</div>
+</div>
+
+<script>
+// ══════════════════════════════════════════
+// DATA
+// ══════════════════════════════════════════
+const hotels = [
+  { name:"Airbnb – Wild Card", type:"Airbnb", rating:9.86, walk:"~2 mi", walkable:"No", nightly:147, total4N:589, total3N:442, parkDay:0, park4N:0, park3N:0, walkMin:120, notes:"⚠ Columbus Park — residential neighborhood, NOT downtown core. Streetcar to venue (daytime/early eve). After-event Ubers required: ~$13–18/trip × 2 event nights = $26–36 NOT included in base price. Not walkable to Power & Light, Crossroads, or venue after midnight. Rating normalized 4.93★/5 → 9.86/10." },
+  { name:"Crowne Plaza (IHG)", type:"Hotel", rating:8.6, walk:"7 min", walkable:"Yes", nightly:136, total4N:652, total3N:489, parkDay:30, park4N:120, park3N:90, walkMin:7, notes:"1301 Wyandotte; 1 min walk to Convention Ctr" },
+  { name:"Hotel Phillips (Hilton)", type:"Hotel", rating:8.4, walk:"2 min", walkable:"Yes", nightly:142, total4N:683, total3N:512, parkDay:42, park4N:168, park3N:126, walkMin:2, notes:"106 W 12th; 1 block from venue" },
+  { name:"Hotel Savoy (Hilton)", type:"Hotel", rating:8.6, walk:"5 min", walkable:"Yes", nightly:159, total4N:754, total3N:566, parkDay:39, park4N:156, park3N:117, walkMin:5, notes:"219 W 9th; 4-5 min walk" },
+  { name:"Hotel Indigo (IHG)", type:"Hotel", rating:9.2, walk:"1 min", walkable:"Yes", nightly:154, total4N:782, total3N:587, parkDay:20, park4N:80, park3N:60, walkMin:1, notes:"101 W 11th — SAME BLOCK as venue ★" },
+  { name:"Hotel Kansas City (Hyatt)", type:"Hotel", rating:9.2, walk:"5 min", walkable:"Yes", nightly:232, total4N:1115, total3N:836, parkDay:42, park4N:168, park3N:126, walkMin:5, notes:"1228 Baltimore Ave; 4-5 min walk" },
+  { name:"Loews Kansas City", type:"Hotel", rating:9.8, walk:"10 min", walkable:"Yes*", nightly:286, total4N:1367, total3N:1025, parkDay:33, park4N:132, park3N:99, walkMin:10, notes:"1515 Wyandotte; 10 min walk (boundary)" },
+];
+
+const flights = [
+  { label:"4N – Main Classic",    airline:"Delta", cabin:"Main Classic",    nights:4, departs:"May 28", out:"DL1517 9:45am", ret:"DL1517 4:09pm", total:553.60,  cert:true },
+  { label:"4N – Comfort Classic", airline:"Delta", cabin:"Comfort Classic", nights:4, departs:"May 28", out:"DL1517 9:45am", ret:"DL1517 4:09pm", total:763.61,  cert:true },
+  { label:"4N – First Classic",   airline:"Delta", cabin:"First Classic",   nights:4, departs:"May 28", out:"DL2243 6:46pm", ret:"DL1517 4:09pm", total:1322.61, cert:true },
+  { label:"3N – Main Classic",    airline:"Delta", cabin:"Main Classic",    nights:3, departs:"May 29", out:"DL1517 9:45am", ret:"DL1517 4:09pm", total:760.00,  cert:true, est:true },
+  { label:"3N – Comfort Classic", airline:"Delta", cabin:"Comfort Classic", nights:3, departs:"May 29", out:"DL1517 9:45am", ret:"DL1517 4:09pm", total:880.00,  cert:true, est:true },
+  { label:"3N – First Classic",   airline:"Delta", cabin:"First Classic",   nights:3, departs:"May 29", out:"DL2337 7:26am", ret:"DL1517 4:09pm", total:1313.00, cert:true, est:true },
+  { label:"4N – SW Basic",        airline:"Southwest", cabin:"Basic",        nights:4, departs:"May 28", out:"8:10am LAX→MCI", ret:"8:30pm MCI→LAX", total:758,   cert:false },
+  { label:"4N – SW Choice",       airline:"Southwest", cabin:"Choice",       nights:4, departs:"May 28", out:"8:10am LAX→MCI", ret:"8:30pm MCI→LAX", total:938,   cert:false },
+  { label:"4N – Delta Main (no cert)", airline:"Delta", cabin:"Main Basic",  nights:4, departs:"May 28", out:"9:45am LAX→MCI", ret:"4:09pm MCI→LAX", total:866,   cert:false },
+  { label:"4N – United Basic",    airline:"United", cabin:"Basic Economy",   nights:4, departs:"May 28", out:"10:10am LAX→MCI",ret:"4:26pm MCI→LAX", total:916,   cert:false },
+  { label:"4N – United Economy",  airline:"United", cabin:"Economy",         nights:4, departs:"May 28", out:"10:10am LAX→MCI",ret:"4:26pm MCI→LAX", total:1096,  cert:false },
+];
+
+const rentalCars = [
+  { vehicle:"Dodge Charger (or similar)", cls:"Premium",    rating:9.0, provider:"Budget",        total4D:349, total3D:262 },
+  { vehicle:"Audi A4 (or similar)",       cls:"Luxury",     rating:9.0, provider:"Alamo",         total4D:437, total3D:328 },
+  { vehicle:"Audi A4 (or similar)",       cls:"Luxury",     rating:9.0, provider:"Enterprise",    total4D:472, total3D:354 },
+  { vehicle:"Audi Q5 (or similar)",       cls:"Luxury SUV", rating:9.0, provider:"Alamo/Booking", total4D:479, total3D:359 },
+];
+
+const parkingData = [
+  { hotel:"Airbnb – Wild Card",        type:"Street",       perDay:0,  n4:0,   n3:0,   note:"Free" },
+  { hotel:"Crowne Plaza (IHG)",        type:"Self-park",    perDay:30, n4:120, n3:90,  note:"" },
+  { hotel:"Hotel Phillips (Hilton)",   type:"Valet",        perDay:42, n4:168, n3:126, note:"" },
+  { hotel:"Hotel Savoy (Hilton)",      type:"Valet",        perDay:39, n4:156, n3:117, note:"" },
+  { hotel:"Hotel Indigo (IHG)",        type:"Offsite self", perDay:20, n4:80,  n3:60,  note:"Best value parking" },
+  { hotel:"Hotel Indigo (IHG)",        type:"Valet",        perDay:44, n4:176, n3:132, note:"" },
+  { hotel:"Hotel Kansas City (Hyatt)", type:"Self-park",    perDay:42, n4:168, n3:126, note:"" },
+  { hotel:"Loews Kansas City",         type:"Self-park",    perDay:33, n4:132, n3:99,  note:"Best rate among luxury" },
+  { hotel:"Loews Kansas City",         type:"Valet",        perDay:45, n4:180, n3:135, note:"" },
+];
+
+const AIRPORT_UBER = 85;
+const DODGE_4D = 349, DODGE_3D = 262;
+
+// Build packages
+const packages = [];
+const flightMap = {
+  "4_Main":    { cabin:"Main Classic",    cost:553.60 },
+  "4_Comfort": { cabin:"Comfort Classic", cost:763.61 },
+  "4_First":   { cabin:"First Classic",   cost:1322.61 },
+  "3_Main":    { cabin:"Main Classic",    cost:760.00 },
+  "3_Comfort": { cabin:"Comfort Classic", cost:880.00 },
+  "3_First":   { cabin:"First Classic",   cost:1313.00 },
+};
+
+for (const h of hotels) {
+  for (const nights of [4, 3]) {
+    const hCost = nights === 4 ? h.total4N : h.total3N;
+    const hPark = nights === 4 ? h.park4N  : h.park3N;
+    const carCost = nights === 4 ? DODGE_4D : DODGE_3D;
+    for (const cab of ["Main","Comfort","First"]) {
+      const key = `${nights}_${cab}`;
+      const fl = flightMap[key];
+      // No car
+      packages.push({ stay:`${nights}N`, hotel:h.name, rating:h.rating, walk:h.walk, walkMin:h.walkMin,
+        cabin:fl.cabin, transport:"Walk + Airport Uber",
+        hCost, flCost:fl.cost, trCost:AIRPORT_UBER,
+        total: hCost + fl.cost + AIRPORT_UBER, nights });
+      // With car
+      const trCar = carCost + hPark;
+      packages.push({ stay:`${nights}N`, hotel:h.name, rating:h.rating, walk:h.walk, walkMin:h.walkMin,
+        cabin:fl.cabin, transport:"Dodge Charger + Parking",
+        hCost, flCost:fl.cost, trCost:trCar,
+        total: hCost + fl.cost + trCar, nights });
+    }
+  }
+}
+packages.sort((a,b) => a.total - b.total);
+
+// ══════════════════════════════════════════
+// HELPERS
+// ══════════════════════════════════════════
+const fmt = n => '$' + Math.round(n).toLocaleString();
+const cabinBadge = c => {
+  if (c.includes("Main"))    return `<span class="badge cabin-main">${c}</span>`;
+  if (c.includes("Comfort")) return `<span class="badge cabin-comfort">${c}</span>`;
+  if (c.includes("First"))   return `<span class="badge badge-gold">${c}</span>`;
+  return `<span class="badge badge-gray">${c}</span>`;
+};
+const ratingBadge = r => {
+  const cls = r >= 9.5 ? 'badge-gold' : r >= 9.0 ? 'badge-green' : r >= 8.5 ? 'badge-blue' : 'badge-gray';
+  return `<span class="badge ${cls}">${r}</span>`;
+};
+const walkBadge = w => {
+  if (w === "No") return `<span class="badge badge-red">❌ ~2 mi</span>`;
+  if (w === "Yes*") return `<span class="badge badge-gold">~10 min</span>`;
+  return `<span class="badge badge-green">✓ ${w.includes("1 min") ? "1 min ★" : w}</span>`;
+};
+
+// ══════════════════════════════════════════
+// POPULATE TABLES
+// ══════════════════════════════════════════
+function buildHotelTable() {
+  const tbody = document.getElementById('hotelTableBody');
+  hotels.forEach(h => {
+    const tr = document.createElement('tr');
+    if (h.name.includes("Indigo")) tr.className = 'highlight-row';
+    tr.innerHTML = `
+      <td class="left"><strong>${h.name}</strong></td>
+      <td>${h.type}</td>
+      <td>${ratingBadge(h.rating)}</td>
+      <td>${h.walk}</td>
+      <td>${walkBadge(h.walkable)}</td>
+      <td>${fmt(h.nightly)}</td>
+      <td class="total-cell">${fmt(h.total4N)}</td>
+      <td>${fmt(h.total3N)}</td>
+      <td>${h.parkDay === 0 ? '<span class="badge badge-green">Free</span>' : fmt(h.parkDay)}</td>
+      <td>${fmt(h.park4N)}</td>
+      <td>${fmt(h.park3N)}</td>
+      <td class="left" style="font-size:11px;color:#666">${h.notes}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+function buildFlightTables() {
+  const deltaBody = document.getElementById('deltaFlightBody');
+  const altBody = document.getElementById('altFlightBody');
+  flights.filter(f => f.cert).forEach(f => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td class="left"><strong>${f.label}</strong>${f.est ? ' <span style="color:#888;font-size:10px">(est.)</span>' : ''}</td>
+      <td>${cabinBadge(f.cabin)}</td>
+      <td>${f.nights}N</td>
+      <td>${f.departs}</td>
+      <td style="font-size:11px">${f.out}</td>
+      <td style="font-size:11px">${f.ret}</td>
+      <td class="total-cell">${fmt(f.total)}</td>
+      <td>${fmt(f.total/2)}</td>
+      <td><span class="badge badge-green">✓ Yes</span></td>`;
+    deltaBody.appendChild(tr);
+  });
+  const deltaMain4N = 553.60;
+  flights.filter(f => !f.cert).forEach(f => {
+    const diff = f.total - deltaMain4N;
+    const diffStr = diff >= 0 ? `+${fmt(diff)}` : fmt(diff);
+    const diffCls = diff > 0 ? 'color:#C00000' : 'color:#375623';
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${f.airline}</td>
+      <td>${cabinBadge(f.cabin)}</td>
+      <td>${f.departs}</td>
+      <td style="font-size:11px">${f.out}</td>
+      <td style="font-size:11px">${f.ret}</td>
+      <td class="total-cell">${fmt(f.total)}</td>
+      <td>${fmt(f.total/2)}</td>
+      <td style="${diffCls};font-weight:700">${diffStr}</td>`;
+    altBody.appendChild(tr);
+  });
+}
+
+function buildRentalCarTable() {
+  const tbody = document.getElementById('rentalCarBody');
+  rentalCars.forEach(c => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td class="left"><strong>${c.vehicle}</strong></td>
+      <td>${c.cls}</td>
+      <td class="total-cell">${fmt(c.total4D)}</td>
+      <td>${fmt(c.total3D)}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+function buildParkingTable() {
+  const tbody = document.getElementById('parkingBody');
+  parkingData.forEach((p,i) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td class="left"><strong>${p.hotel}</strong></td>
+      <td>${p.type}</td>
+      <td>${p.perDay === 0 ? '<span class="badge badge-green">Free</span>' : fmt(p.perDay)}</td>
+      <td>${fmt(p.n4)}</td>
+      <td>${fmt(p.n3)}</td>
+      <td class="left" style="font-size:11px;color:#666">${p.note}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+// Package Matrix
+let filteredPackages = [...packages];
+function filterPackages() {
+  const stay = document.getElementById('filterStay').value;
+  const cabin = document.getElementById('filterCabin').value;
+  const transport = document.getElementById('filterTransport').value;
+  const sortBy = document.getElementById('sortBy').value;
+  filteredPackages = packages.filter(p => {
+    if (stay !== 'all' && p.stay !== stay) return false;
+    if (cabin !== 'all' && p.cabin !== cabin) return false;
+    if (transport !== 'all') {
+      if (transport === 'Walk' && !p.transport.includes('Walk')) return false;
+      if (transport === 'Car' && !p.transport.includes('Car')) return false;
+    }
+    return true;
+  });
+  filteredPackages.sort((a,b) => {
+    if (sortBy === 'total') return a.total - b.total;
+    if (sortBy === 'hotel') return a.hCost - b.hCost;
+    if (sortBy === 'perperson') return (a.total/2) - (b.total/2);
+    if (sortBy === 'pernight') return (a.total/2/a.nights) - (b.total/2/b.nights);
+    return 0;
+  });
+  renderPackages();
+}
+function resetFilters() {
+  document.getElementById('filterStay').value = 'all';
+  document.getElementById('filterCabin').value = 'all';
+  document.getElementById('filterTransport').value = 'all';
+  document.getElementById('sortBy').value = 'total';
+  filterPackages();
+}
+function renderPackages() {
+  const tbody = document.getElementById('packageBody');
+  tbody.innerHTML = '';
+  filteredPackages.forEach((p, idx) => {
+    const tr = document.createElement('tr');
+    const isWalk = p.transport.includes('Walk');
+    tr.innerHTML = `
+      <td>${p.stay}</td>
+      <td class="left"><strong>${p.hotel}</strong></td>
+      <td>${ratingBadge(p.rating)}</td>
+      <td style="font-size:11px">${p.walk}</td>
+      <td>${cabinBadge(p.cabin)}</td>
+      <td><span class="badge ${isWalk ? 'badge-green' : 'badge-blue'}" style="font-size:10px">${isWalk ? '🚶 Walk+Uber' : '🚗 Car'}</span></td>
+      <td>${fmt(p.hCost)}</td>
+      <td>${fmt(p.flCost)}</td>
+      <td>${fmt(p.trCost)}</td>
+      <td class="total-cell" style="font-size:14px">${fmt(p.total)}</td>
+      <td>${fmt(p.total/2)}</td>
+      <td>${fmt(p.total/2/p.nights)}</td>`;
+    tbody.appendChild(tr);
+  });
+  document.getElementById('packageCount').textContent = `Showing ${filteredPackages.length} of ${packages.length} packages`;
+}
+
+// Value Analysis
+const walkMinMap = {
+  "Airbnb – Wild Card": 20, "Crowne Plaza (IHG)": 7,
+  "Hotel Phillips (Hilton)": 2, "Hotel Savoy (Hilton)": 5,
+  "Hotel Indigo (IHG)": 1, "Hotel Kansas City (Hyatt)": 5, "Loews Kansas City": 10
+};
+const cabinScoreMap = {"Main Classic":1,"Comfort Classic":2,"First Classic":3};
+
+const valPackages = packages
+  .filter(p => p.transport.includes('Walk'))
+  .map(p => {
+    const wm = walkMinMap[p.hotel] || 5;
+    const prox = Math.max(0, 10 - wm);
+    const cs = cabinScoreMap[p.cabin] || 1;
+    const hotelVal = (p.rating * 10) / (p.total / 2 / 100);
+    const overall = (hotelVal * 0.5) + (prox * 0.3) + (cs * 2 * 0.2);
+    return { ...p, prox, cs, hotelVal, overall };
+  });
+valPackages.sort((a,b) => b.overall - a.overall);
+valPackages.forEach((p,i) => p.rank = i+1);
+
+let filteredVal = [...valPackages];
+function filterValue() {
+  const stay = document.getElementById('filterValueStay').value;
+  const cabin = document.getElementById('filterValueCabin').value;
+  filteredVal = valPackages.filter(p => {
+    if (stay !== 'all' && p.stay !== stay) return false;
+    if (cabin !== 'all' && p.cabin !== cabin) return false;
+    return true;
+  });
+  renderValue();
+}
+function renderValue() {
+  const tbody = document.getElementById('valueBody');
+  tbody.innerHTML = '';
+  filteredVal.forEach((p,idx) => {
+    const maxOverall = Math.max(...valPackages.map(x=>x.overall));
+    const barWidth = Math.round((p.overall/maxOverall)*100);
+    const rankCls = p.rank === 1 ? 'rank-1' : p.rank <= 5 ? 'rank-hi' : '';
+    const tr = document.createElement('tr');
+    if (p.rank <= 3) tr.className = 'highlight-row';
+    tr.innerHTML = `
+      <td class="${rankCls}"><strong>${p.rank === 1 ? '🥇' : p.rank === 2 ? '🥈' : p.rank === 3 ? '🥉' : p.rank}</strong></td>
+      <td>${p.stay}</td>
+      <td class="left"><strong>${p.hotel.replace(" – Wild Card","")}</strong></td>
+      <td>${ratingBadge(p.rating)}</td>
+      <td>${cabinBadge(p.cabin)}</td>
+      <td class="total-cell">${fmt(p.total)}</td>
+      <td>${fmt(p.total/2)}</td>
+      <td>${fmt(p.total/2/p.nights)}</td>
+      <td>${p.hotelVal.toFixed(2)}</td>
+      <td>${p.prox}/10</td>
+      <td>${p.cs}</td>
+      <td>
+        <div class="score-bar">
+          <span class="score-num">${p.overall.toFixed(1)}</span>
+          <div style="flex:1;background:#EEE;border-radius:5px;overflow:hidden;height:10px">
+            <div style="width:${barWidth}%;height:100%;background:linear-gradient(90deg,#2E75B6,#70AD47)"></div>
+          </div>
+        </div>
+      </td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+function buildTopPicks() {
+  const grid = document.getElementById('topPicksGrid');
+  const picks = [
+    { tag:"🏆 Best Value Overall", pkg: valPackages[0] },
+    { tag:"💰 Cheapest Package",   pkg: packages.slice().sort((a,b)=>a.total-b.total)[0] },
+    { tag:"🌟 Premium Pick",       pkg: valPackages.filter(p=>p.cabin==="First Classic" && p.nights===4).sort((a,b)=>b.rating-a.rating)[0] },
+  ];
+  picks.forEach(pick => {
+    const p = pick.pkg;
+    if (!p) return;
+    const div = document.createElement('div');
+    div.className = 'card';
+    div.innerHTML = `
+      <div style="font-size:12px;font-weight:700;color:var(--gold);margin-bottom:8px">${pick.tag}</div>
+      <div style="font-size:15px;font-weight:700;color:var(--navy);margin-bottom:4px">${p.hotel}</div>
+      <div style="margin-bottom:8px">${cabinBadge(p.cabin)} &nbsp; ${p.stay}</div>
+      <div style="font-size:22px;font-weight:700;color:var(--navy);margin-bottom:2px">${fmt(p.total)}</div>
+      <div style="font-size:12px;color:#888">${fmt(p.total/2)} per person &nbsp;·&nbsp; ${fmt(p.total/2/p.nights)}/night/person</div>
+      ${p.overall ? `<div style="font-size:11px;color:#888;margin-top:6px">Overall Score: <strong>${p.overall.toFixed(1)}</strong></div>` : ''}`;
+    grid.appendChild(div);
+  });
+}
+
+// ══════════════════════════════════════════
+// CHARTS
+// ══════════════════════════════════════════
+const colors = {
+  navy:"#1F3864", blue:"#2E75B6", ltBlue:"#BDD7EE", gold:"#C9A427",
+  green:"#70AD47", red:"#C00000", orange:"#ED7D31", purple:"#7030A0",
+  teal:"#00B0F0", gray:"#808080"
+};
+
+function initCharts() {
+  // Hotel Overview Bar — grouped 4N + 3N
+  new Chart(document.getElementById('chartHotelOverview'), {
+    type:'bar',
+    data: {
+      labels: hotels.map(h => h.name.replace(" (IHG)","").replace(" (Hilton)","").replace(" (Hyatt)","")),
+      datasets: [
+        { label:'4-Night', data: hotels.map(h=>h.total4N),
+          backgroundColor: hotels.map(h => h.name.includes("Indigo") ? colors.gold : colors.blue),
+          borderRadius:3 },
+        { label:'3-Night', data: hotels.map(h=>h.total3N),
+          backgroundColor: hotels.map(h => h.name.includes("Indigo") ? colors.gold+'88' : colors.blue+'77'),
+          borderRadius:3 }
+      ]
+    },
+    options: { plugins:{legend:{position:'bottom',labels:{font:{size:11}}}},
+      scales:{ y:{ticks:{callback:v=>'$'+v.toLocaleString()}},
+               x:{ticks:{font:{size:10}}} } }
+  });
+
+  // Flight Overview Bar — cert 4N + 3N + economy alts
+  new Chart(document.getElementById('chartFlightOverview'), {
+    type:'bar',
+    data: {
+      labels: [
+        "Delta Main — Cert 4N","Delta Comfort — Cert 4N","Delta First — Cert 4N",
+        "Delta Main — Cert 3N*","Delta Comfort — Cert 3N*","Delta First — Cert 3N*",
+        "SW Basic","SW Choice","Delta Main (no cert)","United Basic","United Econ"
+      ],
+      datasets: [{ label:'Total 2 Pax', data: [553.60,763.61,1322.61,760,880,1313,758,938,866,916,1096],
+        backgroundColor: [
+          colors.blue,colors.ltBlue,colors.gold,
+          colors.blue+'88',colors.ltBlue+'88',colors.gold+'88',
+          '#70AD47','#70AD47',colors.gray,'#ED7D31','#ED7D31'
+        ], borderRadius:3 }]
+    },
+    options: { indexAxis:'y', plugins:{legend:{display:false},
+      tooltip:{callbacks:{label:ctx=>' $'+ctx.parsed.x.toLocaleString()+' for 2 pax'+(ctx.dataIndex>=3&&ctx.dataIndex<=5?' (est.)':'')}}},
+      scales:{ x:{ticks:{callback:v=>'$'+v.toLocaleString()}},
+               y:{ticks:{font:{size:10}}} } }
+  });
+
+  // 3N vs 4N Stay Comparison chart (switchable by cabin)
+  const stayHotelLabels = hotels.map(h=>h.name.replace(" (IHG)","").replace(" (Hilton)","").replace(" (Hyatt)",""));
+  const flightCosts = { "Main":{n4:553.60,n3:760}, "Comfort":{n4:763.61,n3:880}, "First":{n4:1322.61,n3:1313} };
+  let stayChart = null;
+  window.switchStayChart = function(cab) {
+    ['Main','Comfort','First'].forEach(c => {
+      const btn = document.getElementById('btn'+c+'Only');
+      btn.style.background = c===cab ? colors.blue : '#FFF';
+      btn.style.color = c===cab ? '#FFF' : '#555';
+      btn.style.borderColor = c===cab ? colors.blue : '#CCC';
+    });
+    const fc = flightCosts[cab];
+    const data4N = hotels.map(h => Math.round(h.total4N + fc.n4 + 85));
+    const data3N = hotels.map(h => Math.round(h.total3N + fc.n3 + 85));
+    if (stayChart) {
+      stayChart.data.datasets[0].data = data4N;
+      stayChart.data.datasets[1].data = data3N;
+      stayChart.options.plugins.title.text = `${cab} Classic — Total Package Cost: 4-Night vs 3-Night`;
+      stayChart.update();
+    } else {
+      stayChart = new Chart(document.getElementById('chartStayComparison'), {
+        type:'bar',
+        data: {
+          labels: stayHotelLabels,
+          datasets: [
+            { label:'4-Night (May 28 dep.)', data: data4N,
+              backgroundColor: hotels.map(h=>h.name.includes("Indigo")?colors.gold:colors.blue),
+              borderRadius:4 },
+            { label:'3-Night (May 29 dep.)*', data: data3N,
+              backgroundColor: hotels.map(h=>h.name.includes("Indigo")?colors.gold+'88':colors.blue+'77'),
+              borderRadius:4 }
+          ]
+        },
+        options: {
+          plugins:{
+            legend:{position:'bottom',labels:{font:{size:11}}},
+            title:{display:true,text:'Main Classic — Total Package Cost: 4-Night vs 3-Night',font:{size:12},color:'#333'},
+            tooltip:{callbacks:{label:ctx=>` ${ctx.dataset.label}: $${ctx.parsed.y.toLocaleString()}`}}
+          },
+          scales:{
+            y:{ticks:{callback:v=>'$'+v.toLocaleString()},title:{display:true,text:'Total Cost (2 Pax)'}},
+            x:{ticks:{font:{size:10}}}
+          }
+        }
+      });
+    }
+  };
+  switchStayChart('Main');
+
+  // Overview Range — walk packages only, sorted
+  const walkPkgs4N = packages.filter(p=>p.transport.includes('Walk') && p.stay==='4N').slice(0,12);
+  new Chart(document.getElementById('chartOverviewRange'), {
+    type:'bar',
+    data: {
+      labels: walkPkgs4N.map(p => p.hotel.split("(")[0].trim().substring(0,18) + ' / ' + p.cabin.replace(" Classic","")),
+      datasets: [
+        { label:'Hotel', data: walkPkgs4N.map(p=>p.hCost), backgroundColor: colors.blue, borderRadius:2 },
+        { label:'Flight', data: walkPkgs4N.map(p=>p.flCost), backgroundColor: colors.gold, borderRadius:2 },
+        { label:'Transport', data: walkPkgs4N.map(p=>p.trCost), backgroundColor: colors.green, borderRadius:2 },
+      ]
+    },
+    options: { indexAxis:'y', plugins:{legend:{display:true}},
+      scales:{ x:{stacked:true,ticks:{callback:v=>'$'+v.toLocaleString()}},
+               y:{stacked:true,ticks:{font:{size:10}}} } }
+  });
+
+  // Hotels 4v3
+  new Chart(document.getElementById('chartHotels4v3'), {
+    type:'bar',
+    data: {
+      labels: hotels.map(h=>h.name.replace(" (IHG)","").replace(" (Hilton)","").replace(" (Hyatt)","")),
+      datasets: [
+        { label:'4-Night', data:hotels.map(h=>h.total4N), backgroundColor:colors.blue, borderRadius:3 },
+        { label:'3-Night', data:hotels.map(h=>h.total3N), backgroundColor:colors.green, borderRadius:3 },
+      ]
+    },
+    options: { plugins:{legend:{display:true}},
+      scales:{ y:{ticks:{callback:v=>'$'+v.toLocaleString()}} } }
+  });
+
+  // Hotel Scatter
+  new Chart(document.getElementById('chartHotelScatter'), {
+    type:'bubble',
+    data: {
+      datasets: hotels.map((h,i) => ({
+        label: h.name.split("(")[0].trim(),
+        data: [{ x:h.total4N, y:h.rating, r: Math.max(6, 14 - h.walkMin*0.8) }],
+        backgroundColor: h.name.includes("Indigo") ? colors.gold : Object.values(colors)[i % 7] + 'CC'
+      }))
+    },
+    options: {
+      plugins:{ legend:{ position:'right', labels:{font:{size:10}} },
+                tooltip:{ callbacks:{ label: ctx => `${ctx.dataset.label}: $${ctx.parsed.x.toLocaleString()} | Rating: ${ctx.parsed.y}` } } },
+      scales: { x:{title:{display:true,text:'4-Night Total Cost ($)'},ticks:{callback:v=>'$'+v.toLocaleString()}},
+                y:{title:{display:true,text:'Guest Rating'},min:4,max:10.5} }
+    }
+  });
+
+  // Parking
+  const parkSimple = hotels.map(h=>({name:h.name.split("(")[0].trim(), val:h.park4N}));
+  new Chart(document.getElementById('chartParking'), {
+    type:'bar',
+    data: {
+      labels: parkSimple.map(p=>p.name),
+      datasets:[{ label:'4-Night Parking', data:parkSimple.map(p=>p.val),
+        backgroundColor: parkSimple.map(p=>p.val===0?colors.green:p.val<=100?colors.blue:p.val<=150?colors.gold:colors.red),
+        borderRadius:4 }]
+    },
+    options:{ plugins:{legend:{display:false}},
+      scales:{y:{ticks:{callback:v=>'$'+v}}} }
+  });
+
+  // Flights All
+  new Chart(document.getElementById('chartFlightsAll'), {
+    type:'bar',
+    data: {
+      labels: flights.map(f=>f.label),
+      datasets:[{ label:'Total 2 Pax', data:flights.map(f=>f.total),
+        backgroundColor: flights.map(f=>f.cert ? (f.cabin==="First Classic"?colors.gold:f.cabin==="Comfort Classic"?colors.ltBlue:colors.blue) : colors.gray),
+        borderRadius:4 }]
+    },
+    options:{ indexAxis:'y', plugins:{ legend:{display:false},
+      tooltip:{callbacks:{label:ctx=>`${fmt(ctx.parsed.x)} total · ${fmt(ctx.parsed.x/2)}/person`}} },
+      scales:{x:{ticks:{callback:v=>'$'+v.toLocaleString()}},y:{ticks:{font:{size:10}}}} }
+  });
+
+  // Transport comparison
+  const hotels4N = hotels.filter(h=>!h.name.includes("Wild"));
+  new Chart(document.getElementById('chartTransport'), {
+    type:'bar',
+    data: {
+      labels: hotels4N.map(h=>h.name.split("(")[0].trim()),
+      datasets:[
+        { label:'Walk + Airport Uber', data:hotels4N.map(()=>AIRPORT_UBER), backgroundColor:colors.green, borderRadius:3 },
+        { label:'Dodge Charger + Parking', data:hotels4N.map(h=>DODGE_4D+h.park4N), backgroundColor:colors.orange, borderRadius:3 },
+      ]
+    },
+    options:{ plugins:{legend:{display:true}},
+      scales:{y:{ticks:{callback:v=>'$'+v.toLocaleString()}}} }
+  });
+
+  // Value chart
+  const top20Val = valPackages.slice(0,20);
+  new Chart(document.getElementById('chartValue'), {
+    type:'bar',
+    data: {
+      labels: top20Val.map(p=>p.hotel.split("(")[0].trim().substring(0,16)+' / '+p.cabin.replace(" Classic","")+" ("+p.stay+")"),
+      datasets:[{ label:'Overall Score', data:top20Val.map(p=>p.overall.toFixed(2)),
+        backgroundColor: top20Val.map((p,i)=>i===0?colors.gold:i<3?colors.green:colors.blue),
+        borderRadius:4 }]
+    },
+    options:{ indexAxis:'y', plugins:{legend:{display:false}},
+      scales:{x:{title:{display:true,text:'Score (higher = better value)'}},
+              y:{ticks:{font:{size:10}}}} }
+  });
+}
+
+// ══════════════════════════════════════════
+// TABS
+// ══════════════════════════════════════════
+function showTab(id, evt) {
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  // If called from a nav tab button, highlight it; if called from a stat card, find the matching tab button
+  const src = evt ? evt.currentTarget : (typeof event !== 'undefined' ? event.target : null);
+  if (src && src.classList.contains('tab')) {
+    src.classList.add('active');
+  } else {
+    const matchingTab = [...document.querySelectorAll('.tab')].find(t => t.getAttribute('onclick') && t.getAttribute('onclick').includes("'"+id+"'"));
+    if (matchingTab) matchingTab.classList.add('active');
+  }
+  window.scrollTo({top: 0, behavior: 'smooth'});
+}
+
+// ══════════════════════════════════════════
+// CABIN CLASS SPECTRUM
+// ══════════════════════════════════════════
+function buildCabinRanges() {
+  const cabins = ["Main Classic","Comfort Classic","First Classic"];
+  const walkPkgs = packages.filter(p => p.transport.includes('Walk'));
+
+  const ranges = cabins.map(cab => {
+    const p4  = walkPkgs.filter(p => p.cabin === cab && p.nights === 4);
+    const p3  = walkPkgs.filter(p => p.cabin === cab && p.nights === 3);
+    const all = walkPkgs.filter(p => p.cabin === cab);
+    const min4 = Math.min(...p4.map(p=>p.total));
+    const max4 = Math.max(...p4.map(p=>p.total));
+    const min3 = Math.min(...p3.map(p=>p.total));
+    const max3 = Math.max(...p3.map(p=>p.total));
+    const minAll = Math.min(min4, min3);
+    const maxAll = Math.max(max4, max3);
+    const p4sorted = [...p4].sort((a,b)=>a.total-b.total);
+    const minHotel = p4sorted[0]?.hotel || '';
+    const maxHotel = p4sorted[p4sorted.length-1]?.hotel || '';
+    return { cab, minAll, maxAll, min4, max4, min3, max3, minHotel, maxHotel };
+  });
+
+  // Summary cards
+  const container = document.getElementById('cabinSpectrumCards');
+  const bgs  = [colors.blue, '#4A90B8', colors.gold];
+  const fgs  = ['#fff', '#fff', colors.navy];
+  ranges.forEach((r, i) => {
+    const d = document.createElement('div');
+    d.className = 'card';
+    d.style.cssText = 'padding:0;overflow:hidden';
+    const minH = r.minHotel.replace(/ \(IHG\)| \(Hilton\)| \(Hyatt\)/g, '');
+    const maxH = r.maxHotel.replace(/ \(IHG\)| \(Hilton\)| \(Hyatt\)/g, '');
+    d.innerHTML = `
+      <div style="background:${bgs[i]};color:${fgs[i]};padding:10px 14px;font-weight:700;font-size:13px;text-align:center">${r.cab}</div>
+      <div style="padding:14px 16px">
+        <div style="font-size:22px;font-weight:700;color:var(--navy);text-align:center;margin-bottom:2px">${fmt(r.minAll)} – ${fmt(r.maxAll)}</div>
+        <div style="font-size:11px;color:#888;text-align:center;margin-bottom:12px">total range (both stay lengths)</div>
+        <div style="font-size:12px;margin-bottom:4px"><strong>4-Night:</strong> ${fmt(r.min4)} → ${fmt(r.max4)}</div>
+        <div style="font-size:12px;margin-bottom:10px"><strong>3-Night:</strong> ${fmt(r.min3)} → ${fmt(r.max3)}</div>
+        <div style="font-size:11px;color:#888;border-top:1px solid #EEE;padding-top:8px">
+          Cheapest 4N: <strong>${minH}</strong><br>
+          Priciest 4N: <strong>${maxH}</strong>
+        </div>
+      </div>`;
+    container.appendChild(d);
+  });
+
+  // Floating bar chart
+  new Chart(document.getElementById('chartCabinRange'), {
+    type: 'bar',
+    data: {
+      labels: ['Main Classic', 'Comfort Classic', 'First Classic'],
+      datasets: [
+        {
+          label: '4-Night',
+          data: ranges.map(r => [r.min4, r.max4]),
+          backgroundColor: [colors.blue + 'BB', '#4A90B8BB', colors.gold + 'BB'],
+          borderColor: [colors.blue, '#4A90B8', '#A07B00'],
+          borderWidth: 2, borderRadius: 4,
+        },
+        {
+          label: '3-Night',
+          data: ranges.map(r => [r.min3, r.max3]),
+          backgroundColor: [colors.blue + '44', '#4A90B844', colors.gold + '44'],
+          borderColor: [colors.blue + '99', '#4A90B899', colors.gold + '99'],
+          borderWidth: 1, borderRadius: 4,
+        }
+      ]
+    },
+    options: {
+      indexAxis: 'y',
+      plugins: {
+        legend: { position: 'bottom', labels: { font: { size: 11 } } },
+        tooltip: {
+          callbacks: {
+            label: ctx => {
+              const [mn, mx] = ctx.raw;
+              return ` ${ctx.dataset.label}: ${fmt(mn)} → ${fmt(mx)}`;
+            }
+          }
+        }
+      },
+      scales: {
+        x: {
+          min: 1000,
+          ticks: { callback: v => '$' + v.toLocaleString() },
+          title: { display: true, text: 'Total Package Cost (2 Pax)', font: { size: 11 } }
+        },
+        y: { ticks: { font: { size: 12 } } }
+      }
+    }
+  });
+}
+
+// ══════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════
+buildHotelTable();
+buildFlightTables();
+buildRentalCarTable();
+buildParkingTable();
+filterPackages();
+filterValue();
+buildCabinRanges();
+buildTopPicks();
+initCharts();
+</script>
+
+<!-- ══════════ FINAL RECOMMENDATION ══════════ -->
+<div id="tab-final" class="tab-panel">
+<div class="content">
+<div class="section-title">📋 Final Recommendation & Key Deductions</div>
+<div class="section-subtitle">168 packages analyzed · 7 hotels · 2 stay lengths · 3 cabin classes · 2 transport modes</div>
+
+<!-- ① 4N vs 3N -->
+<div class="chart-card" style="border-left:5px solid var(--navy)">
+  <div class="chart-title">① Why 4 Nights Beats 3 Nights</div>
+  <p style="font-size:13px;color:#555;margin-bottom:16px;line-height:1.6">
+    Saving a hotel night sounds cheaper — but flying May 29 instead of May 28 carries a <strong>+$206 flight premium on Main</strong> and <strong>+$116 on Comfort</strong>.
+    The extra hotel night averages <strong>+$212</strong> across all options. Net result: 3-night and 4-night packages cost
+    nearly the same total, but 4 nights gives you <strong>33% more value per night</strong> AND a full arrival day before the event.
+  </p>
+  <table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:16px">
+    <thead><tr style="background:var(--navy);color:white">
+      <th style="padding:8px;text-align:left">Scenario</th>
+      <th style="padding:8px;text-align:center">Hotel (Indigo)</th>
+      <th style="padding:8px;text-align:center">Flight (Main)</th>
+      <th style="padding:8px;text-align:center">Uber RT</th>
+      <th style="padding:8px;text-align:center">TOTAL</th>
+      <th style="padding:8px;text-align:center">Per Night</th>
+      <th style="padding:8px;text-align:center">Per Person/Night</th>
+    </tr></thead>
+    <tbody>
+      <tr style="background:#E2EFDA">
+        <td style="padding:8px;font-weight:700;color:var(--green)">4-Night (May 28–Jun 1)</td>
+        <td style="padding:8px;text-align:center">$782</td>
+        <td style="padding:8px;text-align:center">$553.60</td>
+        <td style="padding:8px;text-align:center">$85</td>
+        <td style="padding:8px;text-align:center;font-weight:700;color:var(--green)">$1,420.60</td>
+        <td style="padding:8px;text-align:center;font-weight:700">$355.15</td>
+        <td style="padding:8px;text-align:center;font-weight:700">$177.58</td>
+      </tr>
+      <tr style="background:#FFC7CE">
+        <td style="padding:8px;font-weight:700;color:var(--red)">3-Night (May 29–Jun 1)</td>
+        <td style="padding:8px;text-align:center">$587</td>
+        <td style="padding:8px;text-align:center">$760.00</td>
+        <td style="padding:8px;text-align:center">$85</td>
+        <td style="padding:8px;text-align:center;font-weight:700;color:var(--red)">$1,432.00</td>
+        <td style="padding:8px;text-align:center;font-weight:700">$477.33</td>
+        <td style="padding:8px;text-align:center;font-weight:700">$238.67</td>
+      </tr>
+    </tbody>
+  </table>
+  <div style="background:#EBF3FB;border-left:4px solid var(--blue);padding:12px 16px;border-radius:4px;font-size:13px">
+    <strong>VERDICT:</strong> 4N costs $11 more in total — but $122 <em>less</em> per night. Arrive rested on May 28, explore KC, attend both event days without travel fatigue. 3N is 33% more expensive on a per-night basis.
+  </div>
+</div>
+
+<!-- Cabin rationalization paths -->
+<div class="chart-card" style="border-left:5px solid var(--gold)">
+  <div class="chart-title">Stay Length × Cabin Class — Decision Paths</div>
+  <p style="font-size:13px;color:#555;margin-bottom:16px;line-height:1.6">
+    Average hotel costs <strong>$212 more for 4 nights vs 3 nights</strong> across all options. But the 3-night flight is also more expensive for Main and Comfort. Here's what the math actually says per cabin:
+  </p>
+  <table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:16px">
+    <thead><tr style="background:var(--navy);color:white">
+      <th style="padding:8px;text-align:left">Cabin</th>
+      <th style="padding:8px;text-align:center">4N Flight</th>
+      <th style="padding:8px;text-align:center">3N Flight</th>
+      <th style="padding:8px;text-align:center">3N Flight Premium</th>
+      <th style="padding:8px;text-align:center">Avg Hotel 4N Adds</th>
+      <th style="padding:8px;text-align:center">Net 4N vs 3N</th>
+      <th style="padding:8px;text-align:left">Decision</th>
+    </tr></thead>
+    <tbody>
+      <tr style="background:var(--main-bg)">
+        <td style="padding:8px;font-weight:700">Main Classic</td>
+        <td style="padding:8px;text-align:center">$553.60</td>
+        <td style="padding:8px;text-align:center">$760.00</td>
+        <td style="padding:8px;text-align:center;color:var(--red)">+$206.40</td>
+        <td style="padding:8px;text-align:center">+$212.14</td>
+        <td style="padding:8px;text-align:center;font-weight:700">+$5.74</td>
+        <td style="padding:8px;font-weight:700;color:var(--green)">→ 4 NIGHTS. $6 difference, one more day.</td>
+      </tr>
+      <tr style="background:var(--comfort-bg)">
+        <td style="padding:8px;font-weight:700">Comfort Classic</td>
+        <td style="padding:8px;text-align:center">$763.61</td>
+        <td style="padding:8px;text-align:center">$880.00</td>
+        <td style="padding:8px;text-align:center;color:var(--red)">+$116.39</td>
+        <td style="padding:8px;text-align:center">+$212.14</td>
+        <td style="padding:8px;text-align:center;font-weight:700">+$95.75</td>
+        <td style="padding:8px;font-weight:700;color:var(--green)">→ 4 NIGHTS. ~$96 more, but 33% cheaper/night.</td>
+      </tr>
+      <tr style="background:var(--first-bg)">
+        <td style="padding:8px;font-weight:700">First Classic</td>
+        <td style="padding:8px;text-align:center">$1,322.61</td>
+        <td style="padding:8px;text-align:center">$1,313.00</td>
+        <td style="padding:8px;text-align:center;color:var(--green)">−$9.61 (cheaper!)</td>
+        <td style="padding:8px;text-align:center">+$212.14</td>
+        <td style="padding:8px;text-align:center;font-weight:700">+$221.75</td>
+        <td style="padding:8px;font-weight:700;color:var(--blue)">→ See First Class path below.</td>
+      </tr>
+    </tbody>
+  </table>
+  <div style="background:#FFF9E6;border:1px solid var(--gold);padding:14px 16px;border-radius:6px;font-size:13px;line-height:1.6">
+    <strong style="color:var(--gold)">✦ FIRST CLASS RATIONALIZATION PATH:</strong><br>
+    Delta First 4N ($1,322.61) costs only <strong>$9.61 more</strong> than Delta First 3N ($1,313.00). That means the 4th night costs you essentially nothing in flight fees — you're paying only for the additional hotel night (~$136–$195/night depending on hotel).
+    <br><br>
+    <strong>Example:</strong> Crowne Plaza + First Class 4N = <strong>$2,059.61 total ($515/person · $128/person/night)</strong>.
+    If your goal is to fly First Class, pairing it with 4 nights gives you the cabin upgrade AND an extra full day in KC for a marginal incremental cost. The hotel night is the variable — not the flight.
+  </div>
+</div>
+
+<!-- ② Transport -->
+<div class="chart-card" style="border-left:5px solid var(--green)">
+  <div class="chart-title">② Transport: Walk + Uber Wins — No Rental Car Needed</div>
+  <p style="font-size:13px;color:#555;margin-bottom:16px;line-height:1.6">
+    All 6 downtown hotels are ≤10 min walk to the venue. Airport RT Uber averages $85, saving <strong>$344–$562</strong> vs. rental car + parking.
+  </p>
+  <table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:16px">
+    <thead><tr style="background:var(--navy);color:white">
+      <th style="padding:8px;text-align:left">Mode</th>
+      <th style="padding:8px;text-align:center">Vehicle Cost</th>
+      <th style="padding:8px;text-align:center">4N Parking</th>
+      <th style="padding:8px;text-align:center">Airport</th>
+      <th style="padding:8px;text-align:center">4N Total</th>
+      <th style="padding:8px;text-align:center">vs. No Car</th>
+      <th style="padding:8px;text-align:left">Note</th>
+    </tr></thead>
+    <tbody>
+      <tr style="background:var(--green-bg)">
+        <td style="padding:8px;font-weight:700;color:var(--green)">Walk + Airport Uber</td>
+        <td style="padding:8px;text-align:center">—</td><td style="padding:8px;text-align:center">$0</td>
+        <td style="padding:8px;text-align:center">$85 RT</td>
+        <td style="padding:8px;text-align:center;font-weight:700;color:var(--green)">$85</td>
+        <td style="padding:8px;text-align:center">—</td>
+        <td style="padding:8px">All downtown hotels ≤10 min walk</td>
+      </tr>
+      <tr style="background:#FFF0F0">
+        <td style="padding:8px;font-weight:700;color:var(--red)">Dodge Charger</td>
+        <td style="padding:8px;text-align:center">$349</td><td style="padding:8px;text-align:center">$80–$168</td>
+        <td style="padding:8px;text-align:center">included</td>
+        <td style="padding:8px;text-align:center;font-weight:700;color:var(--red)">$429–$517</td>
+        <td style="padding:8px;text-align:center;color:var(--red)">+$344–$432</td>
+        <td style="padding:8px">Must add hotel parking nightly</td>
+      </tr>
+      <tr style="background:#FFF0F0">
+        <td style="padding:8px;font-weight:700;color:var(--red)">Audi Q5 (Luxury)</td>
+        <td style="padding:8px;text-align:center">$479</td><td style="padding:8px;text-align:center">$80–$168</td>
+        <td style="padding:8px;text-align:center">included</td>
+        <td style="padding:8px;text-align:center;font-weight:700;color:var(--red)">$559–$647</td>
+        <td style="padding:8px;text-align:center;color:var(--red)">+$474–$562</td>
+        <td style="padding:8px">Significant premium, zero venue benefit</td>
+      </tr>
+    </tbody>
+  </table>
+  <div style="background:#EBF3FB;border-left:4px solid var(--blue);padding:10px 16px;border-radius:4px;font-size:13px">
+    <strong>Airbnb revised assessment:</strong> Proximity score corrected to <strong>0/10</strong>.
+    Daytime/early evening: KC Streetcar is free (~21 min to venue). <strong>After events at night: Uber required (~$13–18/trip × 2 event nights = $26–36 not in base price).</strong>
+    Columbus Park is a residential neighborhood — not the downtown entertainment core. The 6 downtown hotels provide walkable access to Power &amp; Light District, Crossroads Arts District, and Crown Center. With post-event Ubers added, the Airbnb's effective cost approaches Crowne Plaza ($1,254–$1,264 vs $1,290) while offering none of the city-center walkability. $0 parking advantage in the car scenario remains — that is the only scenario where it holds a clear edge.
+  </div>
+</div>
+
+<!-- ③ Top 3 Packages -->
+<div class="chart-card" style="border-left:5px solid var(--blue)">
+  <div class="chart-title">③ Top 3 Recommended Packages — 4 Nights + Walk/Uber</div>
+  <table style="width:100%;border-collapse:collapse;font-size:13px">
+    <thead><tr style="background:var(--navy);color:white">
+      <th style="padding:8px;text-align:left">Tier</th>
+      <th style="padding:8px;text-align:left">Hotel</th>
+      <th style="padding:8px;text-align:center">Cabin</th>
+      <th style="padding:8px;text-align:center">Total (2 Pax)</th>
+      <th style="padding:8px;text-align:center">Per Person</th>
+      <th style="padding:8px;text-align:center">Per Night/Pax</th>
+      <th style="padding:8px;text-align:center">Rating</th>
+      <th style="padding:8px;text-align:center">Walk</th>
+    </tr></thead>
+    <tbody>
+      <tr style="background:#EBF3FB">
+        <td style="padding:10px;font-weight:700;color:var(--navy)">① BEST VALUE</td>
+        <td style="padding:10px;font-weight:700">Hotel Indigo (IHG) ★ Same Block</td>
+        <td style="padding:10px;text-align:center">Main Classic</td>
+        <td style="padding:10px;text-align:center;font-weight:700">$1,420.60</td>
+        <td style="padding:10px;text-align:center;font-weight:700">$710.30</td>
+        <td style="padding:10px;text-align:center">$177.58</td>
+        <td style="padding:10px;text-align:center">9.2/10</td>
+        <td style="padding:10px;text-align:center">1 min</td>
+      </tr>
+      <tr style="background:var(--green-bg)">
+        <td style="padding:10px;font-weight:700;color:var(--green)">② BUDGET WIN</td>
+        <td style="padding:10px;font-weight:700">Crowne Plaza (IHG)</td>
+        <td style="padding:10px;text-align:center">Main Classic</td>
+        <td style="padding:10px;text-align:center;font-weight:700">$1,290.60</td>
+        <td style="padding:10px;text-align:center;font-weight:700">$645.30</td>
+        <td style="padding:10px;text-align:center">$161.33</td>
+        <td style="padding:10px;text-align:center">8.6/10</td>
+        <td style="padding:10px;text-align:center">7 min</td>
+      </tr>
+      <tr style="background:var(--first-bg)">
+        <td style="padding:10px;font-weight:700;color:#7F6000">③ STEP UP</td>
+        <td style="padding:10px;font-weight:700">Hotel Indigo (IHG) ★ Same Block</td>
+        <td style="padding:10px;text-align:center">Comfort Classic</td>
+        <td style="padding:10px;text-align:center;font-weight:700">$1,630.61</td>
+        <td style="padding:10px;text-align:center;font-weight:700">$815.31</td>
+        <td style="padding:10px;text-align:center">$203.83</td>
+        <td style="padding:10px;text-align:center">9.2/10</td>
+        <td style="padding:10px;text-align:center">1 min</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- ④ Final Recommendation callout -->
+<div class="chart-card" style="background:var(--navy);color:white;border-left:none">
+  <div style="font-size:16px;font-weight:700;margin-bottom:16px;color:var(--gold)">✦ OUR RECOMMENDATION</div>
+  <div style="display:grid;grid-template-columns:140px 1fr;gap:10px 20px;font-size:13px">
+    <div style="font-weight:700;color:var(--gold)">Hotel</div>
+    <div>Hotel Indigo (IHG) — 101 W 11th St, Kansas City, MO (same block as the venue)</div>
+    <div style="font-weight:700;color:var(--gold)">Stay</div>
+    <div>4 Nights: Thu May 28 – Mon Jun 1, 2026</div>
+    <div style="font-weight:700;color:var(--gold)">Flight</div>
+    <div>Delta Main Classic — 4N with Companion Certificate — $553.60 for 2 pax (nonstop)</div>
+    <div style="font-weight:700;color:var(--gold)">Transport</div>
+    <div>Walk to venue + Airport Uber RT (~$85) — no rental car</div>
+    <div style="font-weight:700;color:var(--gold);font-size:15px">TOTAL COST</div>
+    <div style="font-size:15px;font-weight:700">$1,420.60 for 2 · $710.30 per person · $177.58 per person/night</div>
+    <div style="font-weight:700;color:var(--gold)">Cert Savings</div>
+    <div>$312.40 saved vs. non-cert Delta Main pricing</div>
+    <div style="font-weight:700;color:var(--gold)">Hotel Rating</div>
+    <div>9.2 / 10 guest rating · 1-minute walk to event</div>
+  </div>
+</div>
+
+<!-- ⑤ Intangible Value -->
+<div class="chart-card" style="border-left:5px solid var(--gold)">
+  <div class="chart-title">④ Intangible Value — What the Spreadsheet Can't Measure</div>
+  <p style="font-size:13px;color:#555;margin-bottom:16px;line-height:1.6">
+    These factors don't show up in a cost column, but they're real and compound across a 2-day event.
+  </p>
+  <div style="display:flex;flex-direction:column;gap:12px">
+    <div style="background:var(--vlt-blue);padding:12px 16px;border-radius:6px;border-left:3px solid var(--blue)">
+      <div style="font-weight:700;color:var(--navy);margin-bottom:4px">No airport-to-venue scramble</div>
+      <div style="font-size:13px;color:#555;line-height:1.5">Flying May 28 means you land Thursday, check in, and decompress. May 29 — Day 1 of the event — you wake up already in the city, rested. With 3 nights (fly May 29), you're racing from MCI to the venue on the opening day of the event.</div>
+    </div>
+    <div style="background:#F5F5F5;padding:12px 16px;border-radius:6px;border-left:3px solid var(--blue)">
+      <div style="font-weight:700;color:var(--navy);margin-bottom:4px">Both event days attended without travel fatigue</div>
+      <div style="font-size:13px;color:#555;line-height:1.5">Experiencing an event jet-lagged or rushed from travel degrades the experience. 4 nights gives you a clean arrival buffer — no logistics bleeding into event time on either day.</div>
+    </div>
+    <div style="background:var(--vlt-blue);padding:12px 16px;border-radius:6px;border-left:3px solid var(--blue)">
+      <div style="font-weight:700;color:var(--navy);margin-bottom:4px">One full day to explore Kansas City</div>
+      <div style="font-size:13px;color:#555;line-height:1.5">KC has a genuinely good food and culture scene. May 28 arrival gives you an unhurried evening — River Market, BBQ, the Power & Light District — without checking a clock or worrying about the next morning.</div>
+    </div>
+    <div style="background:#F5F5F5;padding:12px 16px;border-radius:6px;border-left:3px solid var(--gold)">
+      <div style="font-weight:700;color:var(--navy);margin-bottom:4px">Hotel Indigo: 30-second walk from the event</div>
+      <div style="font-size:13px;color:#555;line-height:1.5">101 W 11th St vs. 106 W 11th St. This eliminates app-hailing, wait times, and surge pricing at end-of-night entirely. You leave when you want. No coordination. No waiting on the curb.</div>
+    </div>
+    <div style="background:var(--vlt-blue);padding:12px 16px;border-radius:6px;border-left:3px solid var(--gold)">
+      <div style="font-weight:700;color:var(--navy);margin-bottom:4px">No ride-share friction on event nights</div>
+      <div style="font-size:13px;color:#555;line-height:1.5">Post-event Uber demand is high and surge pricing is real. Walking eliminates that variable entirely. With any other downtown hotel you're still within 10 min on foot — but Indigo makes it a non-decision.</div>
+    </div>
+    <div style="background:#F5F5F5;padding:12px 16px;border-radius:6px;border-left:3px solid var(--green)">
+      <div style="font-weight:700;color:var(--navy);margin-bottom:4px">Companion Certificate — one person flies free</div>
+      <div style="font-size:13px;color:#555;line-height:1.5">The psychological value of a "free" seat is larger than the dollar figure. It removes the cost-ceiling barrier for upgrading from Main to Comfort without the guilt of a full-price second ticket. The cert savings alone ($312 on Main) cover the airport Uber budget for both travelers twice over.</div>
+    </div>
+    <div style="background:var(--vlt-blue);padding:12px 16px;border-radius:6px;border-left:3px solid var(--green)">
+      <div style="font-weight:700;color:var(--navy);margin-bottom:4px">June 1 departure is on your terms</div>
+      <div style="font-size:13px;color:#555;line-height:1.5">Checkout, a final KC meal, then a 4:09pm return flight. No morning-rush checkout pressure. The trip ends unhurried — not squeezed out by an airline schedule.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ⑥ Data Confidence -->
+<div class="chart-card">
+  <div class="chart-title">Data Confidence & Notes</div>
+  <table style="width:100%;border-collapse:collapse;font-size:13px">
+    <tbody>
+      <tr><td style="padding:8px;text-align:center;font-size:16px;color:var(--green)">✓</td><td style="padding:8px">4-night hotel prices confirmed from booking screenshots — all-in totals including taxes &amp; fees</td></tr>
+      <tr style="background:var(--lt-gray)"><td style="padding:8px;text-align:center;font-size:16px;color:var(--green)">✓</td><td style="padding:8px">4-night Delta cert prices confirmed: Main $553.60 · Comfort $763.61 · First $1,322.61</td></tr>
+      <tr><td style="padding:8px;text-align:center;font-size:16px;color:var(--red)">⚠</td><td style="padding:8px;font-weight:700;color:var(--red)">3-night Delta cert prices are ESTIMATES — must run through actual cert checkout before booking</td></tr>
+      <tr style="background:var(--lt-gray)"><td style="padding:8px;text-align:center;font-size:16px;color:var(--green)">✓</td><td style="padding:8px">Airport Uber $85 = midpoint of confirmed $70–$100 RT range (time-of-day dependent)</td></tr>
+      <tr><td style="padding:8px;text-align:center;font-size:16px;color:var(--green)">✓</td><td style="padding:8px">Airbnb rating normalized from 4.93★/5 → 9.86/10 for consistent scoring across all options</td></tr>
+      <tr style="background:var(--lt-gray)"><td style="padding:8px;text-align:center;font-size:16px;color:var(--green)">✓</td><td style="padding:8px">Rental car options filtered to 9.0+ guest rating only; prices from Booking.com</td></tr>
+      <tr><td style="padding:8px;text-align:center;font-size:16px;color:var(--green)">✓</td><td style="padding:8px">All 6 downtown hotels confirmed ≤10 min walk to venue at 106 W 11th St</td></tr>
+    </tbody>
+  </table>
+</div>
+
+</div>
+</div>
+
+</script>
+</body>
+</html>
